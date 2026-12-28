@@ -7,13 +7,14 @@ Original file is located at
     https://colab.research.google.com/drive/1bmPShMT_yseFmTplvangmKqISbgNV6NA
 """
 
-pip install tensorflow pandas matplotlib sklearn numpy
+# Dependencies: pip install -r requirements.txt
 
 import os
 import pandas as pd
 import tensorflow as tf
 
-df = pd.read_csv('/content/drive/MyDrive/data.csv')
+# Jigsaw train.csv (see README). Set TOXICITY_DATA to read it from somewhere else.
+df = pd.read_csv(os.environ.get('TOXICITY_DATA', 'train.csv'))
 
 df = df.head(100000)
 
@@ -44,13 +45,15 @@ vectorized_text
 
 dataset = tf.data.Dataset.from_tensor_slices((vectorized_text,y))
 dataset = dataset.cache()
-dataset = dataset.shuffle(90000)
+# Shuffle once. With the default (reshuffle on every pass), take()/skip() below would
+# pick different rows each time, leaking training rows into validation and test.
+dataset = dataset.shuffle(90000, seed=42, reshuffle_each_iteration=False)
 dataset = dataset.batch(16)
 dataset = dataset.prefetch(8)
 
 batch_X,batch_y = dataset.as_numpy_iterator().next()
 
-train = dataset.take(int(len(dataset)*.7))
+train = dataset.take(int(len(dataset)*.7)).shuffle(1000)  # reorders training batches only
 val = dataset.skip(int(len(dataset)*.7)).take(int(len(dataset)*.2))
 test = dataset.skip(int(len(dataset)*.9)).take(int(len(dataset)*.1))
 
@@ -89,12 +92,12 @@ batch_X, batch_y = test.as_numpy_iterator().next()
 
 batch_y
 
-from tensorflow.keras.metrics import Precision,Recall,CategoricalAccuracy
+from tensorflow.keras.metrics import Precision,Recall,BinaryAccuracy
 import re
 
 pre = Precision()
 rec = Recall()
-acc = CategoricalAccuracy()
+acc = BinaryAccuracy()
 
 for batch in test.as_numpy_iterator():
     X_true,y_true = batch
@@ -108,8 +111,6 @@ for batch in test.as_numpy_iterator():
     acc.update_state(y_true,yhat)
 
 print(f'Precision: {pre.result().numpy()}, Recall:{rec.result().numpy()}, Accuracy:{acc.result().numpy()}')
-
-pip install gradio jinja2
 
 import gradio as gr
 
@@ -126,7 +127,7 @@ def score_comment(comment):
     return text
 
 interface = gr.Interface(fn=score_comment, 
-                         inputs=gr.inputs.Textbox(lines=2, placeholder='Comment to score'),
+                         inputs=gr.Textbox(lines=2, placeholder='Comment to score'),
                         outputs='text')
 
 interface.launch(share=True)

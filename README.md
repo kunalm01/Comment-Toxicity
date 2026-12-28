@@ -1,27 +1,27 @@
-# Comment-Toxicity
+# Comment Toxicity
 
-## Introduction
-This is a project that demonstrates the use of LSTM (Long Short-Term Memory) model for clickbait detection. The model is trained on a dataset of comments and their corresponding labels that indicate whether they are toxic or not.
+Multi-label toxic comment classification with a bidirectional LSTM in TensorFlow/Keras, plus a small Gradio demo. Each comment gets an independent score for six labels: `toxic`, `severe_toxic`, `obscene`, `threat`, `insult` and `identity_hate`.
 
-## Installation
-The following libraries are required to run this project:
+## Data
+`train.csv` from the Kaggle [Jigsaw Toxic Comment Classification Challenge](https://www.kaggle.com/c/jigsaw-toxic-comment-classification-challenge). It is not included here; download it from Kaggle (a free account and accepting the competition rules are required). The notebook uses the first 100,000 rows.
 
-  tensorflow  
-  pandas  
-  matplotlib  
-  sklearn  
-  numpy  
-  gradio  
-  jinja2  
+## How it works
+1. `TextVectorization` turns each comment into a sequence of 1,800 token ids.
+2. The data is shuffled once and split 70% training, 20% validation, 10% test.
+3. Embedding, bidirectional LSTM and dense layers end in six sigmoid outputs, trained with binary cross-entropy for 5 epochs.
+4. The test set is scored with precision, recall and binary accuracy.
+5. Gradio serves a text box that returns the six labels.
 
-You can install them using pip with the following command: pip install tensorflow pandas matplotlib sklearn numpy gradio jinja2
+## How to run
+`Comment_Toxicity.ipynb` was written for Google Colab with a GPU. `comment_toxicity.py` is the same code as a script.
 
-## Usage
-1. Download or clone the project from GitHub.
-2. Open a terminal or command prompt and navigate to the project directory.
-3. Run the following command to train the model: python clickbait_detection.py
-4. After training the model, you can use Gradio to interact with the model and score comments. To launch the Gradio interface, run the following command:           python gradio_interface.py
-5. Enter a comment in the text box and click "Submit" to see the scores for each label.
+```bash
+pip install -r requirements.txt      # Python 3.9 to 3.11
+python comment_toxicity.py           # with train.csv in this folder
+```
 
-## Credits
-This project is created by Kunal Madan. The dataset used in this project is from https://www.kaggle.com/c/jigsaw-toxic-comment-classification-challenge.
+To keep the data elsewhere, set `TOXICITY_DATA=/path/to/train.csv`. In Colab, upload `train.csv` or point `TOXICITY_DATA` at a file on your Drive. Training takes several minutes per epoch on a Colab GPU and is much slower on a CPU. The demo is launched with `share=True`, which creates a temporary public link.
+
+## Limitations
+- Most comments are not toxic, so accuracy is high almost by default; precision and recall are more informative.
+- The vocabulary is built from all 100,000 rows, including validation and test text.
