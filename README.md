@@ -7,7 +7,7 @@ There is no live app, screenshot or score here. The model has to be trained on K
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     D["<b>Data</b><br/>100,000<br/>Wikipedia comments"] --> P["<b>Prepare</b><br/>words to numbers<br/>split 70 / 20 / 10"]
     P --> M["<b>Model</b><br/>reads each comment<br/>in both directions"]
     M --> R["<b>Result</b><br/>6 yes/no labels"]
